@@ -14,8 +14,7 @@ export const dynamic = 'force-dynamic';
  * 设置面板布局
  *
  * - 共用 FloatingLogo + FloatingToolbar（与主页一致）
- * - 导航使用 AppShell sideNav：桌面端常驻侧栏；
- *   内容列宽与滚动由 SettingsLayout 的 Layout 承担。
+ * - 桌面侧栏随 AppShell 保持吸顶，设置内容随文档滚动。
  * - 大屏与首页一致：整体限制最大宽度并居中（1360px），
  *   悬浮 Logo/工具栏视口固定，与首页全屏两侧对齐一致。
  */
@@ -35,10 +34,10 @@ export default async function SettingsRootLayout({
    * 避免 matchMedia hydration 前后首屏布局变化。
    */
   return (
-    <div className="relative mx-auto h-dvh w-full max-w-[1360px]">
+    <div className="relative mx-auto min-h-dvh w-full max-w-[1360px]">
       <AppShell
         contentPadding={4}
-        height="fill"
+        height="auto"
         sideNav={<SettingsSideNav />}
         mobileNav={{ breakpoint: 'none', hasToggle: false }}
       >
