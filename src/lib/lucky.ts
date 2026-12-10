@@ -11,7 +11,7 @@
  * - OpenToken 也用于调用后台 API（Lucky 设置页说明）
  */
 
-import type { LuckyConfig } from '@/types';
+import type { LuckyConfig, SyncProvider } from '@/types';
 
 /** LuckyConfig 默认值（未配置时） */
 export const DEFAULT_LUCKY_CONFIG: LuckyConfig = {
@@ -22,6 +22,22 @@ export const DEFAULT_LUCKY_CONFIG: LuckyConfig = {
   deletedRuleIds: [],
   lastSyncAt: null,
 };
+
+export const DEFAULT_AUTO_SYNC_INTERVAL_MINUTES = 60;
+export const MIN_AUTO_SYNC_INTERVAL_MINUTES = 15;
+
+export function getAutoSyncIntervalMinutes(config: LuckyConfig): number {
+  return Math.max(
+    config.autoSyncIntervalMinutes ?? DEFAULT_AUTO_SYNC_INTERVAL_MINUTES,
+    MIN_AUTO_SYNC_INTERVAL_MINUTES,
+  );
+}
+
+export const SYNC_PROVIDERS = ['lucky', 'gately'] as const;
+
+export function getRuleProvider(ruleId: string): SyncProvider {
+  return ruleId.startsWith('gately:') ? 'gately' : 'lucky';
+}
 
 /** Lucky Web 服务规则类型（与 Lucky 后台一致） */
 export type LuckyServiceType = 'reverseproxy' | 'redirect' | 'urljump';
@@ -44,6 +60,8 @@ export interface LuckyReverseProxyRule {
   frontendDomain: string;
   /** 后端地址（如 http://192.168.1.10:5244） */
   backendLocation: string;
+  /** 来源直接提供的外网地址 */
+  externalUrl?: string;
   /** 服务类型（reverseproxy / redirect / urljump） */
   serviceType: LuckyServiceType;
   /** 规则监听端口（Lucky API 每条规则自带） */

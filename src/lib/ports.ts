@@ -4,7 +4,6 @@ import { getDocker, isDockerAvailable } from '@/lib/docker';
 
 import type {
   HostIpSuggestion,
-  LuckyConfig,
   ManualOccupiedPort,
   OccupiedPort,
   PortStatusResult,
@@ -459,19 +458,20 @@ export async function getSuggestedHostIps(): Promise<HostIpSuggestion[]> {
 
   // 1. Lucky 后台配置的 IP
   try {
-    const { getUserPreference } = await import('@/lib/preferences');
-    const { DEFAULT_LUCKY_CONFIG } = await import('@/lib/lucky');
-    const lucky = await getUserPreference<LuckyConfig>(
-      'lucky',
-      DEFAULT_LUCKY_CONFIG,
-    );
-    if (lucky?.baseUrl) {
-      const fullUrl = lucky.baseUrl.includes('://')
-        ? lucky.baseUrl
-        : `http://${lucky.baseUrl}`;
-      const parsed = new URL(fullUrl);
-      if (isValidIpv4(parsed.hostname)) {
-        addSuggestion(parsed.hostname, 'lucky', 'Lucky 后台');
+    const { getLuckyConfig } = await import('@/services/lucky');
+    const configs = await Promise.all([
+      getLuckyConfig('lucky'),
+      getLuckyConfig('gately'),
+    ]);
+    for (const config of configs) {
+      if (!config.baseUrl) continue;
+      const fullUrl = config.baseUrl.includes('://')
+        ? config.baseUrl
+        : `http://${config.baseUrl}`;
+      const parsed = URL.parse(fullUrl);
+      if (parsed && isValidIpv4(parsed.hostname)) {
+        const providerName = config.provider === 'gately' ? 'Gately' : 'Lucky';
+        addSuggestion(parsed.hostname, 'lucky', `${providerName} 后台`);
       }
     }
   } catch {

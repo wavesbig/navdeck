@@ -73,7 +73,7 @@ export const PATCH = withAuth(async (_session, req) => {
   if (!parsed.ok) return parsed.response;
   const { key, value } = parsed.data;
 
-  // 已知 key 的值校验（未注册的 key 直接通过，如 lucky 结构在 service 层管理）
+  // 校验已注册首选项的值。
   if (!validatePreferenceValue(key, value)) {
     return NextResponse.json({ error: '偏好值不合法' }, { status: 400 });
   }

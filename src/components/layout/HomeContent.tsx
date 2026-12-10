@@ -310,7 +310,7 @@ export function HomeContent({
       ) : (
         <EmptyState
           title="开始搭建你的导航台"
-          description="手动添加服务卡片，或从 Lucky 反代规则一键同步"
+          description="手动添加服务卡片，或同步 Lucky、Gately 的反代规则"
           icon={<EmptyCardsIllustration />}
           actions={
             <>
@@ -321,7 +321,7 @@ export function HomeContent({
                 onClick={() => handleNewCard(null)}
               />
               <Button
-                label="从 Lucky 导入"
+                label="同步反代规则"
                 variant="ghost"
                 onClick={() => router.push('/settings/integrations')}
               />

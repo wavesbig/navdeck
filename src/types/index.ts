@@ -262,17 +262,24 @@ export interface CardLuckyState {
   missing: boolean;
   /** 上次同步时间（ISO 字符串） */
   syncedAt: string;
+  /** 迁移后由原 Lucky 卡片接续规则，重复卡片等待手动清理 */
+  superseded?: boolean;
+  /** 上次尝试获取图标的时间 */
+  iconAttemptedAt?: string;
 }
 
-/**
- * Lucky 同步配置（存 UserPreference key="lucky"）
- *
- * 收拢为单对象方便维护，避免散落多个 key。
- * 设置页表单读写整个对象。
- */
+export type SyncProvider = 'lucky' | 'gately';
+
+/** 反代规则同步配置，按来源保存到 UserPreference。 */
 export interface LuckyConfig {
+  /** 旧配置缺省时使用 Lucky */
+  provider?: SyncProvider;
   /** 是否启用 Lucky 同步（开关） */
   enabled: boolean;
+  /** 旧配置缺省时关闭自动同步 */
+  autoSync?: boolean;
+  /** 自动同步间隔（分钟），缺省时使用 60 分钟 */
+  autoSyncIntervalMinutes?: number;
   /** Lucky 后台地址（内网 http://ip:port 或域名 https://xxx.com） */
   baseUrl: string;
   /** OpenToken（Lucky 后台 → 设置 → 最底部启用后获取） */
@@ -304,11 +311,13 @@ export interface LuckyMissingCard {
   id: string;
   name: string;
   ruleId: string;
+  superseded?: boolean;
 }
 
 /** Lucky 失效卡片列表 */
 export interface LuckyMissingCardsResult {
   cards: LuckyMissingCard[];
+  lastSyncAt: string | null;
 }
 
 /** 手动删除 Lucky 失效卡片结果 */

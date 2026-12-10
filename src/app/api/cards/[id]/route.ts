@@ -1,10 +1,9 @@
 import { NextResponse } from 'next/server';
 import { validateBody, withAuth } from '@/lib/api';
 import { prisma } from '@/lib/db';
-import { getUserPreference, setUserPreference } from '@/lib/preferences';
 import { cardUpdateSchema } from '@/lib/validation';
-import { DEFAULT_LUCKY_CONFIG } from '@/services/lucky';
-import type { CardLuckyState, LuckyConfig } from '@/types';
+import { recordDeletedLuckyRules } from '@/services/lucky';
+import type { CardLuckyState } from '@/types';
 
 /**
  * 单卡片 API
@@ -91,16 +90,9 @@ export const DELETE = withAuth(async (_session, _req, ctx) => {
   // 失败不阻塞：最坏情况是下次同步拉回卡片，用户再删一次
   if (card.lucky) {
     const state = card.lucky as unknown as CardLuckyState;
-    if (state.ruleId) {
+    if (state.ruleId && !state.superseded) {
       try {
-        const config = await getUserPreference<LuckyConfig>(
-          'lucky',
-          DEFAULT_LUCKY_CONFIG,
-        );
-        if (!config.deletedRuleIds.includes(state.ruleId)) {
-          config.deletedRuleIds.push(state.ruleId);
-          await setUserPreference('lucky', config);
-        }
+        await recordDeletedLuckyRules([state.ruleId]);
       } catch (e) {
         console.error('记录 deletedRuleIds 失败', e);
       }

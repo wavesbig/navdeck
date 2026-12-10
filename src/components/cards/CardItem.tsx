@@ -292,12 +292,12 @@ function CardItemVisual({
           </span>
         )}
 
-        {/* Lucky 失效标记：左上角小图标，hover 提示原因 */}
+        {/* 反代规则失效标记 */}
         {card.lucky?.missing && (
-          <Tooltip content="Lucky 规则已失效">
+          <Tooltip content="反代规则已失效">
             <button
               type="button"
-              aria-label="Lucky 规则已失效"
+              aria-label="反代规则已失效"
               className="absolute top-1.5 left-1.5 z-raised text-warning focus-ring"
             >
               <Link2Off size={12} strokeWidth={1.5} />

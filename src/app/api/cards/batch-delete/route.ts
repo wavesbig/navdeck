@@ -1,10 +1,9 @@
 import { NextResponse } from 'next/server';
 import { validateBody, withAuth } from '@/lib/api';
 import { prisma } from '@/lib/db';
-import { getUserPreference, setUserPreference } from '@/lib/preferences';
 import { cardBatchDeleteSchema } from '@/lib/validation';
-import { DEFAULT_LUCKY_CONFIG } from '@/services/lucky';
-import type { CardLuckyState, LuckyConfig } from '@/types';
+import { recordDeletedLuckyRules } from '@/services/lucky';
+import type { CardLuckyState } from '@/types';
 
 /**
  * 卡片批量删除 API
@@ -33,24 +32,13 @@ export const POST = withAuth(async (_session, req) => {
 
   // 若含 Lucky 同步卡片，记下 ruleId 到 deletedRuleIds
   // 失败不阻塞：最坏情况是下次同步拉回卡片，用户再删一次
-  const luckyRuleIds = cards
-    .map((c) => (c.lucky as unknown as CardLuckyState | null)?.ruleId)
-    .filter((ruleId): ruleId is string => Boolean(ruleId));
+  const luckyRuleIds = cards.flatMap((card) => {
+    const state = card.lucky as unknown as CardLuckyState | null;
+    return state?.ruleId && !state.superseded ? [state.ruleId] : [];
+  });
   if (luckyRuleIds.length > 0) {
     try {
-      const config = await getUserPreference<LuckyConfig>(
-        'lucky',
-        DEFAULT_LUCKY_CONFIG,
-      );
-      // Set 查重去重，避免循环内对数组的 O(n) includes
-      const deletedRules = new Set(config.deletedRuleIds);
-      for (const ruleId of luckyRuleIds) {
-        deletedRules.add(ruleId);
-      }
-      if (deletedRules.size !== config.deletedRuleIds.length) {
-        config.deletedRuleIds = [...deletedRules];
-        await setUserPreference('lucky', config);
-      }
+      await recordDeletedLuckyRules(luckyRuleIds);
     } catch (e) {
       console.error('记录 deletedRuleIds 失败', e);
     }

@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/db';
 import { type BackupData, backupImportSchema } from '@/lib/validation';
+import { restoreAfterLuckySync } from '@/services/lucky';
 
 /** 当前备份格式版本 */
 export const BACKUP_VERSION = 1 as const;
@@ -60,7 +61,11 @@ function validateReferences(data: BackupData): void {
   }
 }
 
-export async function applyImport(data: BackupData): Promise<void> {
+export function applyImport(data: BackupData): Promise<void> {
+  return restoreAfterLuckySync(() => restoreBackupData(data));
+}
+
+async function restoreBackupData(data: BackupData): Promise<void> {
   validateReferences(data);
   await prisma.$transaction(async (tx) => {
     // 清空（FK 依赖倒序）
@@ -207,18 +212,20 @@ export async function applyZipImport(zipBuffer: Buffer): Promise<void> {
   }
   const data: BackupData = parsed.data;
 
-  await applyImport(data);
+  await restoreAfterLuckySync(async () => {
+    await restoreBackupData(data);
 
-  // 还原上传文件（zip 内 data/uploads/ 前缀 → UPLOAD_ROOT）
-  for (const file of zip.getEntries()) {
-    if (file.isDirectory || !file.entryName.startsWith('data/uploads/')) {
-      continue;
+    // 还原上传文件（zip 内 data/uploads/ 前缀 → UPLOAD_ROOT）
+    for (const file of zip.getEntries()) {
+      if (file.isDirectory || !file.entryName.startsWith('data/uploads/')) {
+        continue;
+      }
+      const rel = file.entryName.slice('data/uploads/'.length);
+      const target = resolve(UPLOAD_ROOT, rel);
+      // 防 Zip Slip：解析后的路径必须仍位于上传目录内
+      if (!target.startsWith(RESOLVED_UPLOAD_ROOT) || rel === '') continue;
+      await mkdir(join(target, '..'), { recursive: true });
+      await writeFile(target, file.getData());
     }
-    const rel = file.entryName.slice('data/uploads/'.length);
-    const target = resolve(UPLOAD_ROOT, rel);
-    // 防 Zip Slip：解析后的路径必须仍位于上传目录内
-    if (!target.startsWith(RESOLVED_UPLOAD_ROOT) || rel === '') continue;
-    await mkdir(join(target, '..'), { recursive: true });
-    await writeFile(target, file.getData());
-  }
+  });
 }

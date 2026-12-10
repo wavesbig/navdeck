@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MIN_AUTO_SYNC_INTERVAL_MINUTES } from '@/lib/lucky';
 import {
   DATE_ITEM_WIDGET_KEYS as registryDateItemKeys,
   WIDGET_KEYS,
@@ -419,6 +420,27 @@ export const manualOccupiedPortSchema = z
 
 // ============ 偏好 ============
 
+export const syncConfigUpdateSchema = z.strictObject({
+  enabled: z.boolean().optional(),
+  autoSync: z.boolean().optional(),
+  autoSyncIntervalMinutes: z
+    .int()
+    .min(MIN_AUTO_SYNC_INTERVAL_MINUTES)
+    .optional(),
+  baseUrl: z
+    .string()
+    .trim()
+    .pipe(z.union([z.literal(''), urlSchema]))
+    .optional(),
+  openToken: z.string().trim().optional(),
+  defaultCategoryId: z.string().min(1).nullable().optional(),
+  restoreSkipped: z.literal(true).optional(),
+});
+
+export const deleteMissingSyncCardsSchema = z.object({
+  ids: z.array(z.string().min(1)).min(1),
+});
+
 /**
  * 偏好更新 schema
  *
@@ -429,12 +451,16 @@ export const preferencesUpdateSchema = z
     key: z.string().min(1, 'key 必填'),
     value: z.unknown(),
   })
+  .refine(({ key }) => key !== 'lucky' && !key.startsWith('sync:'), {
+    message: '请通过同步配置接口更新此项',
+    path: ['key'],
+  })
   .refine((data) => data.value !== undefined, {
     message: 'value 必填',
     path: ['value'],
   });
 
-/** 已知偏好 key 的 value schema（未列出的 key 不校验，如 lucky 的结构在 service 层管理） */
+/** 已知偏好 key 的 value schema */
 const PREFERENCE_VALUE_SCHEMAS: Record<string, z.ZodSchema> = {
   networkMode: z.enum(['auto', 'internal', 'external']),
   theme: z.enum(['light', 'dark', 'system']),
