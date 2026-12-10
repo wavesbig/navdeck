@@ -18,7 +18,7 @@ interface FloatingLogoProps {
  * - 标题最后一个 ASCII 字符与 Logo 终点像素同色，形成单点强调
  * - 不使用胶囊/边框/底色，避免与右上角 FloatingToolbar 控件混淆
  * - drop-shadow 仅用于壁纸上可读性，不形成可见容器
- * - 小屏（<640px）隐藏文字，仅保留 BrandMark
+ * - 小屏有 Logo 时收起文字，长标题截断以给右侧操作预留空间
  */
 export function FloatingLogo({
   brand = DEFAULT_BRAND_CONFIG,
@@ -32,7 +32,7 @@ export function FloatingLogo({
       href="/"
       title={brand.title}
       aria-label={brand.title}
-      className={`${withinFrame ? 'absolute' : 'fixed'} left-4 top-7 md:left-8 z-chrome py-1 text-primary opacity-95 drop-shadow-sm transition-opacity hover:opacity-100 focus-visible:outline-2 focus-visible:outline-accent`}
+      className={`${withinFrame ? 'absolute' : 'fixed'} left-4 top-7 md:left-8 z-chrome max-w-1/3 py-1 text-primary opacity-95 drop-shadow-sm transition-opacity hover:opacity-100 focus-visible:outline-2 focus-visible:outline-accent`}
     >
       {/* 品牌名即页面 h1：读屏标题导航从品牌开始，修复大纲缺级 */}
       <h1 className="flex items-center gap-1.5">
@@ -42,7 +42,7 @@ export function FloatingLogo({
         {brand.showTitle && (
           <BrandTitle
             title={brand.title}
-            className="brand-title brand-title-floating hidden select-none sm:inline"
+            className={`brand-title brand-title-floating min-w-0 select-none truncate ${brand.showLogo ? 'hidden sm:inline' : ''}`}
           />
         )}
       </h1>

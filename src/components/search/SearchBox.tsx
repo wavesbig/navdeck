@@ -103,7 +103,7 @@ export function SearchBox({
   return (
     <search className="mx-auto w-full max-w-[640px]">
       <form onSubmit={handleSubmit}>
-        <div className="group flex items-center h-[52px] rounded-full bg-surface border border-border shadow-md shadow-foreground/5 transition-[box-shadow,border-color] duration-200 hover:shadow-lg hover:border-accent/60 focus-within:border-accent focus-within:shadow-lg focus-within:ring-4 focus-within:ring-accent/20">
+        <div className="group flex items-center h-[52px] rounded-full bg-search-surface border border-search-border shadow-md shadow-foreground/5 transition-[box-shadow,border-color] duration-200 hover:shadow-lg hover:border-accent/60 focus-within:border-accent focus-within:shadow-lg focus-within:ring-4 focus-within:ring-accent/20">
           {/* 左侧引擎切换器（icon-only：当前引擎 logo，点击切换） */}
           <div className="pl-2 flex items-center">
             <EngineSwitcher
@@ -124,7 +124,7 @@ export function SearchBox({
             placeholder="输入卡片名直达，或关键词跳转搜索引擎…"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
-            className="search-input flex-1 h-full bg-transparent outline-none text-base text-primary placeholder:text-secondary text-ellipsis min-w-0"
+            className="search-input flex-1 h-full bg-transparent outline-none text-base text-primary placeholder:text-search-placeholder text-ellipsis min-w-0"
           />
 
           {/* 右侧 Cmd+K 提示 */}

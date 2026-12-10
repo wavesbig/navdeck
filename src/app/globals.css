@@ -114,6 +114,24 @@ html[data-theme="dark"] [data-astryx-theme] {
  */
 @theme inline {
   --color-highlight: color-mix(in srgb, var(--color-accent) 22%, transparent);
+
+  /* 暗色搜索框在深色壁纸上也要有清晰的轮廓和提示文字。 */
+  --color-search-surface: light-dark(
+    var(--color-background-surface),
+    color-mix(in srgb, var(--color-background-surface), var(--color-accent) 12%)
+  );
+  --color-search-border: light-dark(
+    var(--color-border),
+    color-mix(in srgb, var(--color-border-emphasized), var(--color-accent) 35%)
+  );
+  --color-search-placeholder: light-dark(
+    var(--color-text-secondary),
+    color-mix(
+      in srgb,
+      var(--color-text-secondary),
+      var(--color-text-primary) 45%
+    )
+  );
 }
 
 /* 浮层族统一阴影：tooltip / toast / banner / 悬浮工具栏同源（Astryx med 档） */
