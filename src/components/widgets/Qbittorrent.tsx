@@ -1,4 +1,5 @@
 import { Card } from '@astryxdesign/core/Card';
+import { HStack } from '@astryxdesign/core/HStack';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import { ArrowDown, ArrowUp } from 'lucide-react';
@@ -186,7 +187,7 @@ export function Qbittorrent({
   );
 }
 
-/** 方向列：速度与累计归组（累计仅 L 档），数字与单位同行不拆散 */
+/** 方向列：速度与累计归组（累计仅 L 档），空间不足时单位换行 */
 function DirectionColumn({
   direction,
   speed,
@@ -201,7 +202,7 @@ function DirectionColumn({
   const Icon = direction === 'down' ? ArrowDown : ArrowUp;
   return (
     <VStack gap={1} className="min-w-0">
-      <div className="flex items-baseline gap-x-1 whitespace-nowrap">
+      <HStack wrap="wrap" className="items-baseline gap-x-1 whitespace-nowrap">
         <Icon
           size={large ? 16 : 14}
           className={`self-center shrink-0 ${
@@ -221,7 +222,7 @@ function DirectionColumn({
         >
           {speed.unit}
         </span>
-      </div>
+      </HStack>
       {lifetime && (
         <span className="nas-widget-legend">
           累计 {lifetime.value} {lifetime.unit}
