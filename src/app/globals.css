@@ -7,7 +7,8 @@
 @import "@astryxdesign/theme-neutral/theme.css";
 @import "@astryxdesign/core/tailwind-theme.css";
 @import "react-grid-layout/css/styles.css";
-@import "tailwindcss/utilities.css" layer(utilities);
+/* 只扫描 src 中的类名，避免把临时构建产物识别为 Tailwind 工具类。 */
+@import "tailwindcss/utilities.css" layer(utilities) source("..");
 
 /* 主题闪烁修复：强制 Theme 组件的 wrapper div 跟随 html[data-theme] 的 color-scheme
  *
