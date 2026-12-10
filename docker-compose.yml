@@ -15,6 +15,7 @@ services:
       # Linux NAS 上一般是 docker 组，需覆盖：DOCKER_GID=<gid> docker compose up -d
       - "${DOCKER_GID:-0}"
     environment:
+      - TZ=${TZ:-Asia/Shanghai}
       # NextAuth 配置（生产环境务必修改 AUTH_SECRET）
       - AUTH_SECRET=${AUTH_SECRET:-please-change-this-secret-in-production-32chars}
       - AUTH_USERNAME=${AUTH_USERNAME:-admin}

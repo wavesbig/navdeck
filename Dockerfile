@@ -29,6 +29,7 @@ FROM node:22-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
+ENV TZ=Asia/Shanghai
 # runner 阶段显式声明（ENV 不跨 FROM 继承）；compose/运行时可覆盖
 ENV DATABASE_URL="file:./data/navdeck.db"
 
@@ -36,7 +37,7 @@ RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
 
 # 入口脚本以 root 修正挂载目录属主，再经 setpriv 降权（显式保留 socket 附加组）运行
-RUN apk add --no-cache setpriv
+RUN apk add --no-cache setpriv tzdata
 
 # standalone 产物已自动追踪运行时依赖（含 prisma client、@libsql、dockerode 等）
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public

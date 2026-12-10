@@ -63,6 +63,7 @@ docker compose up -d --build
 | `AUTH_SECRET` | 是 | - | NextAuth 加密密钥，至少 32 字符 |
 | `AUTH_USERNAME` | 是 | `admin` | 默认管理员用户名 |
 | `AUTH_PASSWORD` | 是 | `changeme` | 默认管理员密码 |
+| `TZ` | 否 | `Asia/Shanghai` | Docker 容器时区，可在 Compose 同目录的 `.env` 中覆盖 |
 | `DOCKER_HOST` | 否 | unix socket | Docker 监控数据源（如 `tcp://host:2375`）|
 
 ### 通用说明
