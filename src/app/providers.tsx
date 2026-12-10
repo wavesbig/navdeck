@@ -7,6 +7,7 @@ import { ToastViewport } from '@astryxdesign/core/Toast';
 import { Theme } from '@astryxdesign/core/theme';
 import { neutralTheme } from '@astryxdesign/theme-neutral/built';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import useSWR, { SWRConfig } from 'swr';
 import { ServiceWorkerRegister } from '@/components/pwa/ServiceWorkerRegister';
@@ -32,7 +33,12 @@ export function Providers({
 }: ProvidersProps) {
   // SSR 已读取数据库偏好；hydration 首帧必须保持同一主题，避免二次切换
   const { mode, resolved, setMode } = useTheme(initialTheme);
-  const { data: prefs } = useSWR(preferencesApi.getKey, preferencesApi.get);
+  const pathname = usePathname();
+  // 登录页使用 SSR 偏好，避免未登录时的 401 被登录后的 SWR 消费者复用。
+  const { data: prefs } = useSWR(
+    pathname === '/login' ? null : preferencesApi.getKey,
+    preferencesApi.get,
+  );
 
   // 主题以服务端 DB 为权威来源，localStorage 只是 hydration 前的缓存。
   // 两者漂移时（其他浏览器改过 / 上次保存失败）以 DB 为准回写本地，
