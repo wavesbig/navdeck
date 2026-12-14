@@ -1203,6 +1203,15 @@ html[data-entered="1"] .stagger-cards > * {
   white-space: normal;
 }
 
+/* S 档紧凑图例：微收字距并允许省略截断，避免窄 4 列或大数字下侵入卡片右边距 */
+.nas-widget-legend-compact {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: 0.04em;
+}
+
 .nas-widget-foot {
   color: var(--color-secondary);
   font-family: "NType82Regular", system-ui, sans-serif;

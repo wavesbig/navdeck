@@ -86,7 +86,9 @@ function NasStatusHero({
   compact: boolean;
 }) {
   return (
-    <div className="flex items-baseline gap-1.5">
+    <div
+      className={`flex shrink-0 items-baseline ${compact ? 'gap-1' : 'gap-1.5'}`}
+    >
       <span
         className="nas-widget-value"
         style={{ fontSize: compact ? '1.9rem' : '2.6rem' }}
@@ -109,7 +111,7 @@ function NasStatusLegend({
   runRate: number;
 }) {
   return (
-    <HStack gap={4} align="center">
+    <HStack gap={2} align="center" className="min-w-0 flex-wrap">
       <HStack gap={1.5} align="center">
         <span
           className="inline-block w-2 h-2 rounded-full"
@@ -165,7 +167,7 @@ function NasStatusCompact({
     <Card className="widget-surface" elevation="none" padding={4}>
       <VStack gap={2} className="h-full justify-between">
         {header}
-        <HStack gap={3} align="center">
+        <HStack gap={2} align="center" className="min-w-0">
           <NasStatusHero running={running} total={total} compact />
           <VStack gap={1} className="min-w-0 flex-1">
             <DotMeter
@@ -174,7 +176,10 @@ function NasStatusCompact({
               rows={1}
               label={`运行率 ${runRate}%`}
             />
-            <span className="nas-widget-legend">
+            <span
+              title={`运行 ${running} · 停止 ${stopped}`}
+              className="nas-widget-legend nas-widget-legend-compact"
+            >
               运行 {running} · 停止 {stopped}
             </span>
           </VStack>
