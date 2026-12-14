@@ -143,7 +143,7 @@ export default async function HomePage() {
       />
       <AppShell
         contentPadding={4}
-        height="fill"
+        height="auto"
         // 背景透明：StyleX 的 x1eiddq6 类设置了不透明 background-body 色，
         // 用 inline style 覆盖让 BackgroundLayer 透出来
         style={{ backgroundColor: 'transparent' }}

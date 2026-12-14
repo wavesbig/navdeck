@@ -135,11 +135,11 @@ export function SortableCardGrid({
     >
       <div
         ref={setRef}
-        className="flex flex-wrap gap-5 justify-start min-h-[40px] rounded-panel stagger-cards"
+        className="grid grid-cols-[repeat(auto-fill,minmax(72px,1fr))] gap-x-3 gap-y-4 sm:flex sm:flex-wrap sm:gap-5 sm:justify-start min-h-[40px] rounded-panel stagger-cards"
       >
         {cards.length === 0 && (
           // 槽位高度与一行卡片一致，悬停出现预览时无布局跳动
-          <div className="flex min-h-[114px] w-full items-center">
+          <div className="col-span-full flex min-h-[114px] w-full items-center">
             {showEmptyDropPreview && activeCard ? (
               <GhostCard card={activeCard} />
             ) : (

@@ -51,7 +51,7 @@ export function CardGrid({
   onToggleSelect,
 }: CardGridProps) {
   return (
-    <div className="flex flex-wrap gap-5 justify-start stagger-cards">
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(72px,1fr))] gap-x-3 gap-y-4 sm:flex sm:flex-wrap sm:gap-5 sm:justify-start stagger-cards">
       {cards.map((card, idx) => (
         <div
           key={card.id}

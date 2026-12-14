@@ -44,7 +44,6 @@ html[data-theme="dark"] [data-astryx-theme] {
  */
 [id="astryx-app-shell-main"] {
   background-color: transparent;
-  scrollbar-gutter: stable;
 }
 
 /* === Tooltip 主题适配：对齐 EditModeBanner / FloatingToolbar 的毛玻璃浮层 ===

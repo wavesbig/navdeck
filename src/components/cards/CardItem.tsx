@@ -158,7 +158,7 @@ function CardItemImpl({
         type="button"
         aria-pressed={selected}
         onClick={(e) => onToggleSelect?.(e.shiftKey)}
-        className="group inline-flex flex-col items-center gap-1.5 w-[80px] cursor-pointer focus:outline-none"
+        className="group flex flex-col items-center gap-1.5 w-full sm:w-[80px] cursor-pointer focus:outline-none"
       >
         {cardVisual}
       </button>
@@ -168,7 +168,7 @@ function CardItemImpl({
   // 非交互模式：渲染 <div>，用于排序模式与拖拽预览，避免 dead link
   if (!interactive) {
     return (
-      <div className="group inline-flex flex-col items-center gap-1.5 w-[80px] cursor-grab active:cursor-grabbing">
+      <div className="group flex flex-col items-center gap-1.5 w-full sm:w-[80px] cursor-grab active:cursor-grabbing">
         {cardVisual}
       </div>
     );
@@ -202,7 +202,7 @@ function CardItemImpl({
         }
         onClick?.();
       }}
-      className="group inline-flex flex-col items-center gap-1.5 w-[80px] focus:outline-none"
+      className="group flex flex-col items-center gap-1.5 w-full sm:w-[80px] focus:outline-none"
     >
       {cardVisual}
     </a>
@@ -267,10 +267,8 @@ function CardItemVisual({
   return (
     <>
       <Card
-        width={CARD_WIDTH}
-        height={CARD_WIDTH}
         padding={0}
-        className={`widget-card relative overflow-hidden transition-[translate,box-shadow] duration-200 ${interactive ? 'hover:-translate-y-px hover:shadow-md active:translate-y-0' : ''} group-focus-visible:ring-2 group-focus-visible:ring-accent ${card.lucky?.missing ? 'opacity-60' : ''} ${selected ? 'ring-2 ring-accent' : ''}`}
+        className={`widget-card relative w-full aspect-square sm:w-[80px] sm:h-[80px] overflow-hidden transition-[translate,box-shadow] duration-200 ${interactive ? 'hover:-translate-y-px hover:shadow-md active:translate-y-0' : ''} group-focus-visible:ring-2 group-focus-visible:ring-accent ${card.lucky?.missing ? 'opacity-60' : ''} ${selected ? 'ring-2 ring-accent' : ''}`}
       >
         {/* 批量选择勾选框（左上角，与右上角状态徽章对称） */}
         {selectionMode && (
@@ -306,8 +304,13 @@ function CardItemVisual({
         )}
 
         {/* 图标居中 */}
-        <div className="w-full h-full flex items-center justify-center p-2.5">
-          <IconImage icon={card.icon} name={card.name} />
+        <div className="w-full h-full flex items-center justify-center p-2 sm:p-2.5">
+          <IconImage
+            icon={card.icon}
+            name={card.name}
+            imageClassName="rounded-widget max-w-full max-h-full aspect-square"
+            fallbackClassName="rounded-widget bg-accent/10 text-accent max-w-full max-h-full aspect-square"
+          />
         </div>
       </Card>
 
@@ -315,7 +318,7 @@ function CardItemVisual({
       {!simple && (
         <span
           title={card.name}
-          className="block w-[80px] text-center text-xs font-medium leading-tight [overflow-wrap:anywhere] line-clamp-2 min-h-[1.75rem]"
+          className="block w-full sm:w-[80px] text-center text-xs font-medium leading-tight [overflow-wrap:anywhere] line-clamp-2 min-h-[1.75rem]"
         >
           {card.name}
         </span>
