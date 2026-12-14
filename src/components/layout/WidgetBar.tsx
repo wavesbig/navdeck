@@ -62,8 +62,8 @@ export function WidgetBar({ initialInstances }: WidgetBarProps) {
     const handler = (e: Event) => {
       const id = (e as CustomEvent<{ instanceId?: string }>).detail?.instanceId;
       if (!id) return;
-      const { commit } = removeInstanceDeferred(id);
-      void commit();
+      const { accepted, commit } = removeInstanceDeferred(id);
+      if (accepted) void commit();
     };
     window.addEventListener(WIDGET_INSTANCE_REMOVE_EVENT, handler);
     return () =>
@@ -85,7 +85,8 @@ export function WidgetBar({ initialInstances }: WidgetBarProps) {
       const label = inst
         ? (WIDGET_REGISTRY[inst.widgetKey]?.label ?? '此 widget')
         : '此 widget';
-      const { undo, commit } = removeInstanceDeferred(id);
+      const { accepted, undo, commit } = removeInstanceDeferred(id);
+      if (!accepted) return;
       scheduleDelete({
         label,
         onConfirm: () => void commit(),

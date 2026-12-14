@@ -32,14 +32,24 @@ interface UndoableDeleteOptions {
  * 导致删除请求从未发出（用户感知：删了一刷新又回来）。
  * pagehide 时统一 flush 所有待确认的删除，配合请求层 keepalive 保证发完。
  */
-const pendingConfirms = new Set<() => void>();
+interface PendingDeleteEntry {
+  /** 仅提交持久化删除（用于 toast 自然消失、手动关闭或 pagehide flush） */
+  confirm: () => void;
+  /** 挤出可视栈上限时：立即提交删除并关闭对应 toast，避免被 ToastViewport 卸载后又复活 */
+  flush: () => void;
+}
+
+/** 与 Astryx ToastViewport 默认 maxVisible=5 对齐 */
+const MAX_CONCURRENT_UNDO_TOASTS = 5;
+
+const pendingEntries = new Set<PendingDeleteEntry>();
 let flushListenerRegistered = false;
 
 function registerFlushListener() {
   if (flushListenerRegistered || typeof window === 'undefined') return;
   flushListenerRegistered = true;
   window.addEventListener('pagehide', () => {
-    for (const confirm of [...pendingConfirms]) confirm();
+    for (const entry of [...pendingEntries]) entry.confirm();
   });
 }
 
@@ -49,17 +59,32 @@ export function useUndoableDelete() {
   const scheduleDelete = useCallback(
     (options: UndoableDeleteOptions) => {
       registerFlushListener();
-      // settled 保证 confirm/undo 只生效一次（toast 超时、撤销、pagehide flush 互斥）
-      let settled = false;
-      const confirm = () => {
-        if (settled) return;
-        settled = true;
-        pendingConfirms.delete(confirm);
-        options.onConfirm();
-      };
-      pendingConfirms.add(confirm);
+      // 超过 ToastViewport 可见上限时，先立即提交并关闭最早一条撤销 toast，
+      // 避免旧 toast 被 ToastViewport 挤出可视区卸载、计时暂停后又重新弹出
+      while (pendingEntries.size >= MAX_CONCURRENT_UNDO_TOASTS) {
+        const oldest = pendingEntries.values().next().value;
+        if (!oldest) break;
+        oldest.flush();
+      }
 
-      const dismiss = showToast({
+      // settled 保证 confirm/undo 只生效一次（toast 超时、撤销、挤出 flush、pagehide 互斥）
+      let settled = false;
+      let dismiss: (() => void) | null = null;
+      const entry: PendingDeleteEntry = {
+        confirm: () => {
+          if (settled) return;
+          settled = true;
+          pendingEntries.delete(entry);
+          options.onConfirm();
+        },
+        flush: () => {
+          entry.confirm();
+          dismiss?.();
+        },
+      };
+      pendingEntries.add(entry);
+
+      dismiss = showToast({
         body: `已删除「${options.label}」`,
         type: 'info',
         isAutoHide: true,
@@ -73,16 +98,16 @@ export function useUndoableDelete() {
             onClick={() => {
               if (settled) return;
               settled = true;
-              pendingConfirms.delete(confirm);
+              pendingEntries.delete(entry);
               options.onUndo();
-              dismiss();
+              dismiss?.();
             }}
           />
         ),
         onHide: () => {
           // 超时（auto）与手动关闭（manual）都提交删除；
           // 撤销路径已 settled，confirm 幂等，此处兜底保证删除必然持久化
-          confirm();
+          entry.confirm();
         },
       });
     },

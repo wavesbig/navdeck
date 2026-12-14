@@ -32,6 +32,8 @@ import { useExternalDrop } from '@/hooks/useExternalDrop';
 import { useExternalPaste } from '@/hooks/useExternalPaste';
 import { useUndoableDelete } from '@/hooks/useUndoableDelete';
 import { isCategoryDroppableId } from '@/lib/category-droppable';
+import { cardPendingDeletes } from '@/lib/pending-delete';
+import { ApiError } from '@/lib/request/ApiError';
 import { cardsApi } from '@/services/cards';
 import type { Card, Category, NetworkMode } from '@/types';
 
@@ -132,6 +134,7 @@ export function HomeContent({
     handleDragStart,
     handleDragEnd,
     removeCardOptimistic,
+    confirmCardDeleted,
     restoreCard,
   } = useCardReorder(categories, unclassifiedCards);
 
@@ -221,24 +224,38 @@ export function HomeContent({
     if (category) requestDelete(category);
   };
 
-  // 删除走 toast 撤销（规范 §4）：乐观移除 → 5 秒内可撤销 → 超时持久化
+  // 删除走 toast 撤销（规范 §4）：乐观隐藏 → 5 秒内可撤销 → 超时持久化
   const handleDeleteCard = (card: Card) => {
-    const removed = removeCardOptimistic(card.id);
-    if (!removed) return;
+    if (!removeCardOptimistic(card.id)) return;
 
     scheduleDelete({
       label: card.name,
       onUndo: () => {
         restoreCard(card);
-        router.refresh();
+        // 若此前已有其他卡片完成服务端删除且无剩余待删项，补一次刷新完成对账
+        if (
+          !cardPendingDeletes.hasPending() &&
+          cardPendingDeletes.hasConfirmed()
+        ) {
+          router.refresh();
+        }
       },
       onConfirm: async () => {
         try {
           await cardsApi.delete(card.id);
+        } catch (err) {
+          // 404 说明已被其他路径删除，不回滚
+          if (!(err instanceof ApiError && err.status === 404)) {
+            showToast({ body: '删除失败', type: 'error' });
+            restoreCard(card);
+            return;
+          }
+        }
+        confirmCardDeleted(card.id);
+        // 仍有其他待删卡片处于撤销窗口时延后刷新，减少无谓 RSC 往返；
+        // 即使期间因其他操作触发刷新，pendingDeletes 也会拦截未确认项避免跳动
+        if (!cardPendingDeletes.hasPending()) {
           router.refresh();
-        } catch {
-          showToast({ body: '删除失败', type: 'error' });
-          restoreCard(card);
         }
       },
     });
@@ -365,7 +382,7 @@ export function HomeContent({
         }}
       >
         {activeCard ? (
-          <div className="pointer-events-none">
+          <div className="pointer-events-none w-[80px]">
             <CardItem
               card={activeCard}
               status={statuses[activeCard.id]}

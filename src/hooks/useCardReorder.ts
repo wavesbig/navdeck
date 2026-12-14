@@ -7,13 +7,25 @@ import {
   useSensor,
   useSensors,
 } from '@dnd-kit/core';
-import { useCallback, useEffect, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import {
   isCategoryDroppableId,
   parseCategoryDroppableId,
 } from '@/lib/category-droppable';
+import {
+  cardPendingDeletes,
+  EMPTY_PENDING_DELETE_SET,
+} from '@/lib/pending-delete';
 import { cardsApi } from '@/services/cards';
 import type { Card, CardReorderItem, Category } from '@/types';
+
+const getEmptyHiddenSet = () => EMPTY_PENDING_DELETE_SET;
 
 /** 找到卡片所在分组（categoryId 为 null 表示未分类） */
 function locateCard(
@@ -63,9 +75,11 @@ interface UseCardReorderResult {
   sensors: ReturnType<typeof useSensors>;
   handleDragStart: (event: DragStartEvent) => void;
   handleDragEnd: (event: DragEndEvent) => void;
-  /** 乐观移除卡片（仅 UI），返回被移除的卡片用于撤销 */
-  removeCardOptimistic: (cardId: string) => Card | null;
-  /** 恢复被乐观移除的卡片到原分类 */
+  /** 乐观隐藏卡片（仅 UI，不覆盖其他待删项），重复调用返回 false */
+  removeCardOptimistic: (cardId: string) => boolean;
+  /** 服务端删除成功后标记为已确认（继续隐藏直到 props 对账移除） */
+  confirmCardDeleted: (cardId: string) => void;
+  /** 恢复被乐观隐藏的卡片到原分类（原位置仍在时直接显现） */
   restoreCard: (card: Card) => void;
 }
 
@@ -88,13 +102,42 @@ export function useCardReorder(
     useState<Card[]>(unclassifiedCards);
   const [activeCard, setActiveCard] = useState<Card | null>(null);
 
-  // prop 变化时同步本地状态（如 SWR 重新验证返回新数据时）
+  const hiddenCardIds = useSyncExternalStore(
+    cardPendingDeletes.subscribe,
+    cardPendingDeletes.getSnapshot,
+    getEmptyHiddenSet,
+  );
+
+  // prop 变化时同步本地状态，并与已确认删除项对账（未到期的待删项继续保持隐藏）
   useEffect(() => {
     setLocalCategories(categories);
-  }, [categories]);
-  useEffect(() => {
     setLocalUnclassified(unclassifiedCards);
-  }, [unclassifiedCards]);
+    const serverIds: string[] = [];
+    for (const cat of categories) {
+      for (const card of cat.cards ?? []) serverIds.push(card.id);
+    }
+    for (const card of unclassifiedCards) serverIds.push(card.id);
+    cardPendingDeletes.reconcile(serverIds);
+  }, [categories, unclassifiedCards]);
+
+  // 派生可见列表：任何时候都过滤掉待删/已确认未对账的卡片，避免刷新时跳回 UI
+  const visibleCategories = useMemo(
+    () =>
+      hiddenCardIds.size === 0
+        ? localCategories
+        : localCategories.map((c) => ({
+            ...c,
+            cards: c.cards?.filter((card) => !hiddenCardIds.has(card.id)) ?? [],
+          })),
+    [localCategories, hiddenCardIds],
+  );
+  const visibleUnclassified = useMemo(
+    () =>
+      hiddenCardIds.size === 0
+        ? localUnclassified
+        : localUnclassified.filter((c) => !hiddenCardIds.has(c.id)),
+    [localUnclassified, hiddenCardIds],
+  );
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -102,7 +145,7 @@ export function useCardReorder(
 
   const handleDragStart = (event: DragStartEvent) => {
     const id = event.active.id as string;
-    const card = findCardById(id, localCategories, localUnclassified);
+    const card = findCardById(id, visibleCategories, visibleUnclassified);
     setActiveCard(card);
   };
 
@@ -115,7 +158,11 @@ export function useCardReorder(
     const activeId = active.id as string;
     const overId = over.id as string;
 
-    const activeLoc = locateCard(activeId, localCategories, localUnclassified);
+    const activeLoc = locateCard(
+      activeId,
+      visibleCategories,
+      visibleUnclassified,
+    );
 
     if (!activeLoc) return;
 
@@ -128,16 +175,16 @@ export function useCardReorder(
 
       const fromCards =
         activeLoc.categoryId === null
-          ? [...localUnclassified]
+          ? [...visibleUnclassified]
           : [
-              ...(localCategories.find((c) => c.id === activeLoc.categoryId)
+              ...(visibleCategories.find((c) => c.id === activeLoc.categoryId)
                 ?.cards ?? []),
             ];
       const toCards =
         targetCategoryId === null
-          ? [...localUnclassified]
+          ? [...visibleUnclassified]
           : [
-              ...(localCategories.find((c) => c.id === targetCategoryId)
+              ...(visibleCategories.find((c) => c.id === targetCategoryId)
                 ?.cards ?? []),
             ];
 
@@ -195,7 +242,7 @@ export function useCardReorder(
       return;
     }
 
-    const overLoc = locateCard(overId, localCategories, localUnclassified);
+    const overLoc = locateCard(overId, visibleCategories, visibleUnclassified);
 
     if (!overLoc) return;
 
@@ -203,9 +250,9 @@ export function useCardReorder(
       // 同分类内排序
       const cards =
         activeLoc.categoryId === null
-          ? [...localUnclassified]
+          ? [...visibleUnclassified]
           : [
-              ...(localCategories.find((c) => c.id === activeLoc.categoryId)
+              ...(visibleCategories.find((c) => c.id === activeLoc.categoryId)
                 ?.cards ?? []),
             ];
 
@@ -246,16 +293,16 @@ export function useCardReorder(
       // 跨分类拖拽：从 activeLoc 移到 overLoc
       const fromCards =
         activeLoc.categoryId === null
-          ? [...localUnclassified]
+          ? [...visibleUnclassified]
           : [
-              ...(localCategories.find((c) => c.id === activeLoc.categoryId)
+              ...(visibleCategories.find((c) => c.id === activeLoc.categoryId)
                 ?.cards ?? []),
             ];
       const toCards =
         overLoc.categoryId === null
-          ? [...localUnclassified]
+          ? [...visibleUnclassified]
           : [
-              ...(localCategories.find((c) => c.id === overLoc.categoryId)
+              ...(visibleCategories.find((c) => c.id === overLoc.categoryId)
                 ?.cards ?? []),
             ];
 
@@ -331,46 +378,45 @@ export function useCardReorder(
     }
   };
 
-  /** 乐观移除卡片（仅 UI 不持久化），返回被移除的卡片用于撤销恢复 */
-  const removeCardOptimistic = useCallback(
-    (cardId: string): Card | null => {
-      const card = findCardById(cardId, localCategories, localUnclassified);
-      if (!card) return null;
-      setLocalCategories((prev) =>
-        prev.map((c) => ({
-          ...c,
-          cards: c.cards?.filter((card) => card.id !== cardId) ?? [],
-        })),
-      );
-      setLocalUnclassified((prev) => prev.filter((c) => c.id !== cardId));
-      return card;
-    },
-    [localCategories, localUnclassified],
-  );
+  /** 乐观隐藏卡片（仅 UI 不持久化），无本地列表闭包依赖，避免 CardItem memo 读到陈旧状态 */
+  const removeCardOptimistic = useCallback((cardId: string): boolean => {
+    return cardPendingDeletes.markPending(cardId);
+  }, []);
 
-  /** 恢复被乐观移除的卡片到原分类末尾 */
+  /** 服务端删除成功后标记为已确认 */
+  const confirmCardDeleted = useCallback((cardId: string) => {
+    cardPendingDeletes.markConfirmed(cardId);
+  }, []);
+
+  /** 恢复被乐观隐藏的卡片（原位置仍在时直接显现；若期间被拖拽重排覆盖则补回末尾） */
   const restoreCard = useCallback((card: Card) => {
+    cardPendingDeletes.restore(card.id);
     if (card.categoryId === null) {
-      setLocalUnclassified((prev) => [...prev, card]);
+      setLocalUnclassified((prev) =>
+        prev.some((c) => c.id === card.id) ? prev : [...prev, card],
+      );
     } else {
       setLocalCategories((prev) =>
-        prev.map((c) =>
-          c.id === card.categoryId
-            ? { ...c, cards: [...(c.cards ?? []), card] }
-            : c,
-        ),
+        prev.map((c) => {
+          if (c.id !== card.categoryId) return c;
+          const existing = c.cards ?? [];
+          return existing.some((item) => item.id === card.id)
+            ? c
+            : { ...c, cards: [...existing, card] };
+        }),
       );
     }
   }, []);
 
   return {
-    localCategories,
-    localUnclassified,
+    localCategories: visibleCategories,
+    localUnclassified: visibleUnclassified,
     activeCard,
     sensors,
     handleDragStart,
     handleDragEnd,
     removeCardOptimistic,
+    confirmCardDeleted,
     restoreCard,
   };
 }

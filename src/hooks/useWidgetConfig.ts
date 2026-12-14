@@ -1,10 +1,16 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import useSWR from 'swr';
+import {
+  EMPTY_PENDING_DELETE_SET,
+  widgetPendingDeletes,
+} from '@/lib/pending-delete';
 import { ApiError } from '@/lib/request/ApiError';
 import { widgetsApi } from '@/services/widgets';
 import type { WidgetInstance, WidgetKey, WidgetSize } from '@/types';
+
+const getEmptyHiddenSet = () => EMPTY_PENDING_DELETE_SET;
 
 interface UseWidgetInstancesResult {
   /** 所有 widget 实例（按 order 排序） */
@@ -15,8 +21,9 @@ interface UseWidgetInstancesResult {
     widgetKey: WidgetKey,
     size?: WidgetSize,
   ) => Promise<WidgetInstance | null>;
-  /** 可撤销删除：乐观更新移除，返回 undo/commit 回调（配合 useUndoableDelete） */
+  /** 可撤销删除：乐观隐藏移除，返回 accepted/undo/commit（配合 useUndoableDelete） */
   removeInstanceDeferred: (id: string) => {
+    accepted: boolean;
     undo: () => void;
     commit: () => Promise<void>;
   };
@@ -46,11 +53,28 @@ export function useWidgetInstances(): UseWidgetInstancesResult {
     mutate: instMutate,
   } = useSWR(widgetsApi.instancesKey, widgetsApi.listInstances);
 
+  const hiddenWidgetIds = useSyncExternalStore(
+    widgetPendingDeletes.subscribe,
+    widgetPendingDeletes.getSnapshot,
+    getEmptyHiddenSet,
+  );
+
+  // SWR 拉回服务端列表时对账，已确认且服务端已移除的 id 自动清理，未到期的保持隐藏
+  useEffect(() => {
+    if (!instData) return;
+    widgetPendingDeletes.reconcile(instData.items.map((i) => i.id));
+  }, [instData]);
+
   // 错误由 errorMiddleware 统一处理
 
-  const instances = (instData?.items ?? [])
-    .slice()
-    .sort((a, b) => a.order - b.order);
+  const instances = useMemo(
+    () =>
+      (instData?.items ?? [])
+        .filter((i) => !hiddenWidgetIds.has(i.id))
+        .slice()
+        .sort((a, b) => a.order - b.order),
+    [instData, hiddenWidgetIds],
+  );
   const isLoading = instLoading && !instData;
 
   const addInstance = useCallback(
@@ -102,29 +126,42 @@ export function useWidgetInstances(): UseWidgetInstancesResult {
     [instMutate],
   );
 
-  /** 可撤销删除：乐观更新移除，返回 undo/commit 回调 */
+  /** 可撤销删除：通过待删隐藏集隔离乐观态，撤销/失败仅恢复自身，SWR 重验证不闪回 */
   const removeInstanceDeferred = useCallback(
-    (id: string): { undo: () => void; commit: () => Promise<void> } => {
-      const prev = instData;
-      instMutate(
-        (cur) => (cur ? { items: cur.items.filter((i) => i.id !== id) } : cur),
-        { revalidate: false },
-      );
+    (
+      id: string,
+    ): {
+      accepted: boolean;
+      undo: () => void;
+      commit: () => Promise<void>;
+    } => {
+      const accepted = widgetPendingDeletes.markPending(id);
       return {
-        undo: () => instMutate(prev, { revalidate: false }),
+        accepted,
+        undo: () => {
+          widgetPendingDeletes.restore(id);
+        },
         commit: async () => {
           try {
             await widgetsApi.deleteInstance(id);
           } catch (e) {
             // 实例已不存在（最后一个日期项删除时已被服务端级联移除）视为成功
-            if (e instanceof ApiError && e.status === 404) return;
-            console.error('删除 widget 实例失败', e);
-            instMutate(prev, { revalidate: false });
+            if (!(e instanceof ApiError && e.status === 404)) {
+              console.error('删除 widget 实例失败', e);
+              widgetPendingDeletes.restore(id);
+              return;
+            }
           }
+          widgetPendingDeletes.markConfirmed(id);
+          await instMutate(
+            (cur) =>
+              cur ? { items: cur.items.filter((i) => i.id !== id) } : cur,
+            { revalidate: false },
+          );
         },
       };
     },
-    [instData, instMutate],
+    [instMutate],
   );
 
   /** 批量写入自由布局坐标（拖拽落点） */
