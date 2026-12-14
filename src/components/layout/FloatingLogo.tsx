@@ -32,7 +32,7 @@ export function FloatingLogo({
       href="/"
       title={brand.title}
       aria-label={brand.title}
-      className={`${withinFrame ? 'absolute' : 'fixed'} left-4 top-7 md:left-8 z-chrome max-w-1/3 py-1 text-primary opacity-95 drop-shadow-sm transition-opacity hover:opacity-100 focus-visible:outline-2 focus-visible:outline-accent`}
+      className={`${withinFrame ? 'absolute' : 'fixed'} left-4 top-6 md:left-8 z-chrome max-w-[180px] md:max-w-1/3 py-0.5 text-primary opacity-95 drop-shadow-sm transition-opacity hover:opacity-100 focus-visible:outline-2 focus-visible:outline-accent`}
     >
       {/* 品牌名即页面 h1：读屏标题导航从品牌开始，修复大纲缺级 */}
       <h1 className="flex items-center gap-1.5">

@@ -440,9 +440,9 @@ function ToolbarControls({
     <HStack
       gap={1}
       align="center"
-      className={`${withinFrame ? 'absolute' : 'fixed'} top-6 right-4 md:right-6 z-chrome rounded-full bg-surface/80 backdrop-blur-md border border-border shadow-float ${exitAction ? 'max-lg:p-1' : ''} lg:px-3 lg:py-1`}
+      className={`${withinFrame ? 'absolute' : 'fixed'} top-6 right-4 md:right-6 z-chrome rounded-full bg-surface/80 backdrop-blur-md border border-border shadow-float p-1 sm:px-3 sm:py-1`}
     >
-      <HStack gap={1} align="center" className="max-lg:hidden">
+      <HStack gap={1} align="center" className="max-sm:hidden!">
         {desktopGroups.map((group, index) => (
           <Fragment key={group[0].id}>
             {index > 0 && (
@@ -459,13 +459,14 @@ function ToolbarControls({
         ))}
         <ToolbarUserMenu {...menuHandlers} />
       </HStack>
-      <HStack gap={1} align="center" className="lg:hidden">
+      <HStack gap={1} align="center" className="sm:hidden!">
         {exitAction && (
           <Button
             label={exitAction.label}
             icon={exitAction.icon}
             variant={exitAction.variant}
-            className="min-h-11 rounded-full!"
+            size="sm"
+            className="rounded-full!"
             onClick={() => {
               exitAction.onClick();
               moreButtonRef.current?.focus();
@@ -505,10 +506,10 @@ function ToolbarUserMenu({
       button={{
         label: actions ? '更多操作' : '用户菜单',
         variant: 'ghost',
-        size: actions ? 'lg' : 'md',
+        size: 'md',
         isIconOnly: true,
-        icon: actions ? <Ellipsis size={20} /> : <CircleUserRound size={16} />,
-        className: actions ? 'min-h-11 min-w-11 rounded-full!' : undefined,
+        icon: actions ? <Ellipsis size={16} /> : <CircleUserRound size={16} />,
+        className: actions ? 'rounded-full!' : undefined,
         ref: moreButtonRef,
       }}
     >
