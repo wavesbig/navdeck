@@ -2,6 +2,14 @@
 
 自托管 Docker 导航站，面向 NAS 玩家。卡片化展示自托管服务，集成 Docker 容器状态监控、内外网双地址自动切换、全局搜索（Cmd+K + 拼音匹配）和单用户认证保护。
 
+## 界面预览
+
+![NavDeck 主页（浅色）](./docs/manual/img/02-dashboard.png)
+
+![NavDeck 主页（深色）](./docs/manual/img/11-dashboard-dark.png)
+
+![全局搜索 Cmd+K](./docs/manual/img/03-search.png)
+
 ## 📖 使用手册
 
 完整使用手册包含界面截图，涵盖登录与基本操作、主页总览、卡片与分类、全局搜索、Widget 小组件、Lucky 和 Gately 规则同步、外观与壁纸、站点设置、备份恢复与部署。[使用手册](./docs/manual.md)
